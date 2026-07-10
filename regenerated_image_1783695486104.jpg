@@ -1,0 +1,192 @@
+import React, { useState } from "react";
+import { Mail, Lock, UserPlus, Eye, EyeOff, Sparkles, ArrowRight } from "lucide-react";
+import { supabase } from "../supabaseClient";
+
+interface SignUpProps {
+  onSuccess?: () => void;
+  onNavigateToSignIn?: () => void;
+}
+
+export default function SignUp({ onSuccess, onNavigateToSignIn }: SignUpProps) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    setSuccess(false);
+    setSuccessMessage("");
+
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const { data, error: err } = await supabase.auth.signUp({
+        email,
+        password,
+      });
+
+      if (err) {
+        setError(err.message);
+      } else {
+        setSuccess(true);
+        
+        // Save the registered email and success flag to sessionStorage
+        sessionStorage.setItem("signup_success_email", email);
+        sessionStorage.setItem("signup_success_flag", "true");
+
+        // Also push to query parameter for browser history / direct access robustness
+        try {
+          const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + "?email=" + encodeURIComponent(email) + "&signedup=true";
+          window.history.pushState({ path: newUrl }, "", newUrl);
+        } catch (e) {
+          console.warn("Failed to pushState:", e);
+        }
+
+        if (onNavigateToSignIn) {
+          onNavigateToSignIn();
+        } else {
+          window.location.href = "/login?email=" + encodeURIComponent(email) + "&signedup=true";
+        }
+      }
+    } catch (err: any) {
+      setError(err?.message || "An unexpected error occurred.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="w-full max-w-md mx-auto select-none animate-in fade-in duration-300">
+      <div className="glass-panel rounded-2xl border border-white/5 bg-brand-black/40 p-6 sm:p-8 shadow-2xl">
+        
+        {/* Header Title */}
+        <div className="flex flex-col items-center text-center mb-6">
+          <div className="w-12 h-12 rounded-2xl bg-brand-violet/10 border border-brand-violet/20 flex items-center justify-center text-brand-violet mb-4">
+            <UserPlus className="w-6 h-6" />
+          </div>
+          <h3 className="font-display font-bold text-white text-2xl">Create Account</h3>
+          <p className="text-gray-500 text-xs mt-1 max-w-xs">
+            Join the premium catalog portal to unlock collections and save favorites.
+          </p>
+        </div>
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="text-xs text-gray-400 font-medium block mb-1">Email Address</label>
+            <div className="relative">
+              <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">
+                <Mail className="w-4 h-4" />
+              </span>
+              <input
+                type="email"
+                required
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-brand-violet text-white placeholder-gray-600 transition-colors"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs text-gray-400 font-medium block mb-1">Password</label>
+            <div className="relative">
+              <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">
+                <Lock className="w-4 h-4" />
+              </span>
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-sm focus:outline-none focus:border-brand-violet text-white placeholder-gray-600 transition-colors"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-500 hover:text-white transition-colors"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs text-gray-400 font-medium block mb-1">Confirm Password</label>
+            <div className="relative">
+              <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">
+                <Lock className="w-4 h-4" />
+              </span>
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                placeholder="••••••••"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-sm focus:outline-none focus:border-brand-violet text-white placeholder-gray-600 transition-colors"
+              />
+            </div>
+          </div>
+
+          {/* Simple Error Handling */}
+          {error && (
+            <p className="text-xs font-semibold text-rose-400 text-center bg-rose-500/10 border border-rose-500/20 py-2 rounded-lg">
+              {error}
+            </p>
+          )}
+
+          {success && (
+            <p className="text-xs font-semibold text-emerald-400 text-center bg-emerald-500/10 border border-emerald-500/20 py-2 rounded-lg">
+              {successMessage || "Registration successful! Check your email or redirecting..."}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-3 rounded-xl bg-brand-violet text-white font-medium hover:bg-brand-violet/90 transition-all cursor-pointer glow-btn mt-2 text-sm flex items-center justify-center gap-1.5 disabled:opacity-55 disabled:cursor-not-allowed"
+          >
+            {loading ? (
+              <div className="w-4 h-4 rounded-full border-2 border-white/20 border-t-white animate-spin" />
+            ) : (
+              <>
+                <UserPlus className="w-4 h-4" />
+                Sign Up
+              </>
+            )}
+          </button>
+        </form>
+
+        {/* Link to Login */}
+        {onNavigateToSignIn && (
+          <div className="mt-6 pt-4 border-t border-white/5 text-center">
+            <p className="text-xs text-gray-500">
+              Already have an account?{" "}
+              <button
+                type="button"
+                onClick={onNavigateToSignIn}
+                className="text-brand-violet hover:text-white font-medium transition-colors cursor-pointer"
+              >
+                Login
+              </button>
+            </p>
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}

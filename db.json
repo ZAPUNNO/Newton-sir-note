@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": [
+        "data/db.json",
+        "src/assets/**"
+      ]
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/uploads/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/src/assets/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/((?!api|uploads|src/assets|assets|favicon.ico).*|favicon.ico)",
+      "destination": "/index.html"
+    }
+  ]
+}
